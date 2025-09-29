@@ -10,10 +10,10 @@ import sys
 from datetime import timedelta
 import math
 
-def upsample_2sec_to_2hz(records):
+def upsample_2sec_to_1hz(records):
     """
     Input: list of (t, spo2, pulse) at ~2 s spacing.
-    Output: list at 0.5 s spacing (2 Hz), linearly interpolated.
+    Output: list at 1 s spacing (1 Hz), not interpolated.
     """
     global spo2s, prs, n_orig_recs, n_final_recs
     if not records:
@@ -21,36 +21,17 @@ def upsample_2sec_to_2hz(records):
     out = []
     half = timedelta(milliseconds=500)
 
+#
+# To convert 1 per second to 2 per second
+#   with no interpolation, just duplicate it
+#
     for i in range(len(records) - 1):
         t0, s0, p0 = records[i]
         t1, s1, p1 = records[i + 1]
         dt = (t1 - t0).total_seconds()
-        #print(f"upsample p0:{p0} p1:{p1}")
-
         # Always keep the original sample
-        print(f"upsample out  t0>{t0}  s0>{s0} p0>{p0}")
         out.append((t0, s0, p0))
-        if dt < 1.0:
-            # already dense — just continue
-            continue
-
-        # Number of 0.5 s steps to insert strictly between t0 and t1
-        steps = int(round(dt / 0.5)) - 1  # e.g., dt=2.0s -> 3 steps
-        print(f"...steps:{steps} dt:{dt}")
-        steps = 1; print(f"...OVERRIDE STEPS 1") #===jrm
-        if steps > 0:
-            for k in range(1, steps + 1):
-                alpha = k / (steps + 1.0)  # 1/4, 2/4, 3/4 for dt=2.0
-                tk = t0 + half * k
-                tk = t0 + + timedelta(seconds=1) #===jrm
-                sk = int(round(s0 + (s1 - s0) * alpha))
-                pk = int(round(p0 + (p1 - p0) * alpha))
-                spo2s[sk] = spo2s.get(sk, 0) + 1
-                prs[pk] = prs.get(pk, 0) + 1
-                out.append((tk, sk, pk))
-                #print(f"upsample pad  tk>{tk}  sk>{sk} pk>{pk}")
-                #print(f" added step:{pk} {sk} {tk}")
-                n_final_recs = n_final_recs + 1
+        out.append((t0 + timedelta(seconds=1), s0, p0))
 
     # append the last original sample
     out.append(records[-1])
@@ -74,9 +55,9 @@ def convert_to_oscar_dat(csv_filename, output_filename=None):
     with open(csv_filename, newline='', encoding='utf-8-sig') as f:
         reader = csv.DictReader(f)
         records = []
-        print ("Headers:",reader.fieldnames)
+        #print ("Headers:",reader.fieldnames)
         fmtkey = reader.fieldnames[1]
-        print ("fmtkey:",fmtkey)
+        #print ("fmtkey:",fmtkey)
         if fmtkey == 'SpO2(%)':
             print (f"Matched fmtkey:{fmtkey} - O2_Insight_Pro")
             TIME_FORMAT = "%I:%M:%S%p %b %d, %Y" #For download from O2_Insight_Pro on Mafc"
@@ -94,13 +75,9 @@ def convert_to_oscar_dat(csv_filename, output_filename=None):
             sys.exit(1)
 
         for row in reader:
-            #print ('TTT:', row)
-            #print ('TT:', row['Time'])
             if "Time" in row:
                 try:
-                    #print ('T:', row['Time'])
                     time = datetime.strptime(row['Time'], TIME_FORMAT)
-                    #print ('time:',time)
                     if "--" == row[KEY_O2]:
                         print(f"Skipping row with empty values:{row}")
                         continue
@@ -133,7 +110,7 @@ def convert_to_oscar_dat(csv_filename, output_filename=None):
 
     if 1 == 1:
         # After you finish parsing CSV into `records`:
-        records = upsample_2sec_to_2hz(records)
+        records = upsample_2sec_to_1hz(records)
 
         # Sort records just in case
         records.sort(key=lambda r: r[0])
