@@ -120,11 +120,8 @@ def convert_to_oscar_dat(csv_filename, output_filename=None):
         # After upsampling to 2 Hz
         SPS = 2  # samples per second after upsample
         records.sort(key=lambda r: r[0])
-        print()
-        print("...===upsample===")
     else:
         print()
-        print("...===did upsample===")
     start_time = records[0][0]
     end_time   = records[-1][0]
     print("...SAMPLES:")
@@ -151,10 +148,10 @@ def convert_to_oscar_dat(csv_filename, output_filename=None):
 
     print(f"Writing to: {output_filename} ({duration_seconds} seconds)")
 
-    trc = open(trace_datt, "w")
+    #trc = open(trace_datt, "w")
     with open(output_filename, "wb") as out:
         # Header
-        print("...header - duration:",duration_seconds)
+        #print("...header - duration:",duration_seconds)
         out.write(b'\x00')  # ID
         out.write(duration_seconds.to_bytes(2, byteorder='little', signed=False))
 
@@ -163,9 +160,9 @@ def convert_to_oscar_dat(csv_filename, output_filename=None):
             for i in range(1):
                 out.write(b'\x00\x00\x00')  # Unknown ID fields
                 out.write((time.year - 2000).to_bytes(1, 'little'))
-                trcl = str(time.year - 2000)
+                #trcl = str(time.year - 2000)
                 out.write(time.month.to_bytes(1, 'little'))
-                trcl = trcl + ',' + str(time.day) + ':' + str(time.hour) + ':' + str(time.minute) + ':' + str(time.second)
+                #trcl = trcl + ',' + str(time.day) + ':' + str(time.hour) + ':' + str(time.minute) + ':' + str(time.second)
                 out.write(time.day.to_bytes(1, 'little'))
                 out.write(time.hour.to_bytes(1, 'little'))
                 out.write(time.minute.to_bytes(1, 'little'))
@@ -173,9 +170,9 @@ def convert_to_oscar_dat(csv_filename, output_filename=None):
 
                 out.write(spo2.to_bytes(1, 'little'))
                 out.write(pulse.to_bytes(1, 'little'))
-                trcl = trcl + ', spo2:' + str(spo2) + ', pr:' + str(pulse)
-                print(trcl, file=trc)
-                print("WRITE:<",time,"> spo2:",spo2," pulse:", pulse)
+                #trcl = trcl + ', spo2:' + str(spo2) + ', pr:' + str(pulse)
+                #print(trcl, file=trc)
+                #print("WRITE:<",time,"> spo2:",spo2," pulse:", pulse)
                 #print("write pulse:",pulse)
                 if pulse < min_pulse:
                     min_pulse = pulse
@@ -220,7 +217,7 @@ if __name__ == "__main__":
     input_csv = sys.argv[1]
     output_dat = sys.argv[2] if len(sys.argv) > 2 else None
     trace_datt = output_dat + 't'
-    print("Trace out:",trace_datt)
+    #print("Trace out:",trace_datt)
     #print("input_csv:",sys.argv[1])
     #print("output_dat:",sys.argv[2])
 
