@@ -1,10 +1,11 @@
 #!/usr/bin/env zsh
 # Usage: ./process_recent.zsh N
 
-DIR=~/Downloads
-HERE=`pwd`
+DIR=~/Downloads/OSCAR
+echo - Looking in $DIR
+HERE='/Users/John/bin/wellue-spo2/Wellue-Bluetooth-Professional-PulseOxymeter-Oscar-Converter'
 cd $DIR
-N=${1:-5}   # default to 5 if no arg
+N=${1:-8}   # default to 5 if no arg
 
 # Get N most recent .csv files
 files=(${(f)"$(ls -t *.csv 2>/dev/null | head -n $N)"})

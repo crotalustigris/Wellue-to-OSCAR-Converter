@@ -25,25 +25,31 @@ def upsample_2sec_to_2hz(records):
         t0, s0, p0 = records[i]
         t1, s1, p1 = records[i + 1]
         dt = (t1 - t0).total_seconds()
+        #print(f"upsample p0:{p0} p1:{p1}")
 
         # Always keep the original sample
+        print(f"upsample out  t0>{t0}  s0>{s0} p0>{p0}")
         out.append((t0, s0, p0))
-
         if dt < 1.0:
             # already dense — just continue
             continue
 
         # Number of 0.5 s steps to insert strictly between t0 and t1
         steps = int(round(dt / 0.5)) - 1  # e.g., dt=2.0s -> 3 steps
+        print(f"...steps:{steps} dt:{dt}")
+        steps = 1; print(f"...OVERRIDE STEPS 1") #===jrm
         if steps > 0:
             for k in range(1, steps + 1):
                 alpha = k / (steps + 1.0)  # 1/4, 2/4, 3/4 for dt=2.0
                 tk = t0 + half * k
+                tk = t0 + + timedelta(seconds=1) #===jrm
                 sk = int(round(s0 + (s1 - s0) * alpha))
                 pk = int(round(p0 + (p1 - p0) * alpha))
                 spo2s[sk] = spo2s.get(sk, 0) + 1
                 prs[pk] = prs.get(pk, 0) + 1
                 out.append((tk, sk, pk))
+                #print(f"upsample pad  tk>{tk}  sk>{sk} pk>{pk}")
+                #print(f" added step:{pk} {sk} {tk}")
                 n_final_recs = n_final_recs + 1
 
     # append the last original sample
@@ -95,16 +101,23 @@ def convert_to_oscar_dat(csv_filename, output_filename=None):
                     #print ('T:', row['Time'])
                     time = datetime.strptime(row['Time'], TIME_FORMAT)
                     #print ('time:',time)
+                    if "--" == row[KEY_O2]:
+                        print(f"Skipping row with empty values:{row}")
+                        continue
                     spo2 = int(row[KEY_O2])
                     #print ('spo2:',spo2)
                     if spo2 >= 255:
                         print('Ignoring bad spo2:',spo2,' on ',row)
                         continue
                     pulse = int(row[KEY_PULSE])
+                    if "--" == row[KEY_PULSE]:
+                        print(f"Skipping row with empty values:{row}")
+                        continue
                     if pulse >= 255:
                         print('Ignoring bad pulse:',pulse,' on ',row)
                         continue
-                    #print ('pulse:',pulse)
+                    if pulse == 45:
+                        print (f">>>Pulse on input is 45:{row}")
                     n_orig_recs = n_orig_recs + 1
                     records.append((time, spo2, pulse))
                 except Exception as e:
@@ -118,20 +131,29 @@ def convert_to_oscar_dat(csv_filename, output_filename=None):
         print("No valid data found.")
         return
 
-    # After you finish parsing CSV into `records`:
-    records = upsample_2sec_to_2hz(records)
+    if 1 == 1:
+        # After you finish parsing CSV into `records`:
+        records = upsample_2sec_to_2hz(records)
 
-    # Sort records just in case
-    records.sort(key=lambda r: r[0])
-    #print("records[1][1]:", records[1][1])
-    
+        # Sort records just in case
+        records.sort(key=lambda r: r[0])
+        #print("records[1][1]:", records[1][1])
+        
 
-    # After upsampling to 2 Hz
-    SPS = 2  # samples per second after upsample
-    records.sort(key=lambda r: r[0])
-
+        # After upsampling to 2 Hz
+        SPS = 2  # samples per second after upsample
+        records.sort(key=lambda r: r[0])
+        print()
+        print("...===upsample===")
+    else:
+        print()
+        print("...===did upsample===")
     start_time = records[0][0]
     end_time   = records[-1][0]
+    print("...SAMPLES:")
+    print(f" ...Start:{start_time}")
+    print(f" ...End:{end_time}")
+    print(f" ...#Samples:{len(records)}")
 
     # Option A (from timestamps) — safest
     duration_seconds = int(round((end_time - start_time).total_seconds()))
@@ -152,8 +174,10 @@ def convert_to_oscar_dat(csv_filename, output_filename=None):
 
     print(f"Writing to: {output_filename} ({duration_seconds} seconds)")
 
+    trc = open(trace_datt, "w")
     with open(output_filename, "wb") as out:
         # Header
+        print("...header - duration:",duration_seconds)
         out.write(b'\x00')  # ID
         out.write(duration_seconds.to_bytes(2, byteorder='little', signed=False))
 
@@ -162,16 +186,20 @@ def convert_to_oscar_dat(csv_filename, output_filename=None):
             for i in range(1):
                 out.write(b'\x00\x00\x00')  # Unknown ID fields
                 out.write((time.year - 2000).to_bytes(1, 'little'))
+                trcl = str(time.year - 2000)
                 out.write(time.month.to_bytes(1, 'little'))
+                trcl = trcl + ',' + str(time.day) + ':' + str(time.hour) + ':' + str(time.minute) + ':' + str(time.second)
                 out.write(time.day.to_bytes(1, 'little'))
                 out.write(time.hour.to_bytes(1, 'little'))
                 out.write(time.minute.to_bytes(1, 'little'))
                 out.write(time.second.to_bytes(1, 'little'))
 
                 out.write(spo2.to_bytes(1, 'little'))
-                #print("pulse:",pulse)
                 out.write(pulse.to_bytes(1, 'little'))
-                #print("WRITE:<",time,"> spo2:",spo2," pulse:", pulse)
+                trcl = trcl + ', spo2:' + str(spo2) + ', pr:' + str(pulse)
+                print(trcl, file=trc)
+                print("WRITE:<",time,"> spo2:",spo2," pulse:", pulse)
+                #print("write pulse:",pulse)
                 if pulse < min_pulse:
                     min_pulse = pulse
                     min_pulse_time = row['Time']
@@ -214,6 +242,8 @@ if __name__ == "__main__":
 
     input_csv = sys.argv[1]
     output_dat = sys.argv[2] if len(sys.argv) > 2 else None
+    trace_datt = output_dat + 't'
+    print("Trace out:",trace_datt)
     #print("input_csv:",sys.argv[1])
     #print("output_dat:",sys.argv[2])
 
