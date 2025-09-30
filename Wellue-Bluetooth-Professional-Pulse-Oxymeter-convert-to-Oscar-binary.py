@@ -28,9 +28,10 @@ def upsample_2sec_to_1hz(records):
     for i in range(len(records) - 1):
         t0, s0, p0 = records[i]
         t1, s1, p1 = records[i + 1]
-        dt = (t1 - t0).total_seconds()
         # Always keep the original sample
         out.append((t0, s0, p0))
+        spo2s[s0] = spo2s.get(s0, 0) + 1
+        prs[p0] = prs.get(p0, 0) + 1
         out.append((t0 + timedelta(seconds=1), s0, p0))
 
     # append the last original sample
