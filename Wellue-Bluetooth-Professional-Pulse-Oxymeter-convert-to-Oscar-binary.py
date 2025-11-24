@@ -94,8 +94,8 @@ def convert_to_oscar_dat(csv_filename, output_filename=None):
                     if pulse >= 255:
                         print('Ignoring bad pulse:',pulse,' on ',row)
                         continue
-                    if pulse == 45:
-                        print (f">>>Pulse on input is 45:{row}")
+                    #if pulse == 45:
+                    #    print (f">>>Pulse on input is 45:{row}")
                     n_orig_recs = n_orig_recs + 1
                     records.append((time, spo2, pulse))
                 except Exception as e:
@@ -185,11 +185,21 @@ def convert_to_oscar_dat(csv_filename, output_filename=None):
     print("Conversion complete - in recs:",n_orig_recs," out recs:",n_final_recs)
     print
     print("=== SPO2 frequencies ===")
+    npp = 0
+    nsp = 0
+    for value in sorted(spo2s, reverse=True):   # reverse=True = largest → smallest
+        if value == 255:                        # skip invalid marker
+            continue
+        nsp = nsp + spo2s[value]
+    for value in sorted(prs, reverse=True):   # reverse=True = largest → smallest
+        if value == 255:                        # skip invalid marker
+            continue
+        npp = npp + prs[value]
     for value in sorted(spo2s, reverse=True):   # reverse=True = largest → smallest
         if value == 255:                        # skip invalid marker
             continue
         sp = spo2s[value]
-        spp = 100.*sp/n_final_recs
+        spp = 100.*sp/nsp
         print(f"{value:6d} {sp:6d} {spp:10.1f}%")
         #print(value, spo2s[value])
     print
@@ -198,7 +208,7 @@ def convert_to_oscar_dat(csv_filename, output_filename=None):
         if value == 255:                        # skip invalid marker
             continue
         pp = prs[value]
-        ppp = 100.*pp/n_final_recs
+        ppp = 100.*pp/npp
         print(f"{value:6d} {pp:6d} {ppp:10.1f}%")
         #print(value, prs[value])
 

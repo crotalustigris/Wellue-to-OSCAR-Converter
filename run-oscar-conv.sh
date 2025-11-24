@@ -5,6 +5,7 @@ DIR=~/Downloads/OSCAR
 echo - Looking in $DIR
 HERE='/Users/John/bin/wellue-spo2/Wellue-Bluetooth-Professional-PulseOxymeter-Oscar-Converter'
 cd $DIR
+mv *.dat *.sum old
 N=${1:-8}   # default to 5 if no arg
 
 # Get N most recent .csv files
@@ -28,13 +29,16 @@ for f in "${files[@]}"; do
         print "PROCESSING $f" 
         IN="$f"
         OUT=`echo "OSCAR-FMT${IN}" | sed -es/.csv/.dat/ | sed "-es/Checkme O2 Max//" "-es/ /-/"`
+        SUMMARY=`echo "OSCAR-FMT${IN}" | sed -es/.csv/.sum/ | sed "-es/Checkme O2 Max//" "-es/ /-/"`
         echo
         #echo
         #echo python3 ${HERE}/Wellue-Bluetooth-Professional-Pulse-Oxymeter-convert-to-Oscar-binary.py "$IN" "$OUT"
-        echo "--------------------------------------"
-        python3 ${HERE}/Wellue-Bluetooth-Professional-Pulse-Oxymeter-convert-to-Oscar-binary.py "$IN" "$OUT"
-        echo "--------------------------------------"
+        echo "--------------------------------------" >$SUMMARY
+
+        python3 ${HERE}/Wellue-Bluetooth-Professional-Pulse-Oxymeter-convert-to-Oscar-binary.py "$IN" "$OUT" |tee $SUMMARY
+        echo "--------------------------------------" >>$SUMMARY
         echo; echo
+        less $SUMMARY
         ;;
     *)   print "Skipping $f" 
         ;;
